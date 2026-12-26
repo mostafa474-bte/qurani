@@ -99,6 +99,35 @@ label.fl{display:block;font-weight:700;color:var(--green);margin:12px 0 6px;font
 .tafsir-box b{color:var(--green)}
 .fontctl{display:flex;gap:8px;align-items:center}
 .fontctl button{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--green);background:#fff;color:var(--green);font-size:19px;font-weight:800;cursor:pointer;font-family:inherit}
+.page-info{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;align-items:center;
+  font-weight:800;color:var(--green);font-size:15.5px;margin:12px 0 10px;text-align:center}
+.page-info .pg{background:var(--green);color:#fff;border-radius:999px;padding:3px 14px}
+.page-stage{position:relative;max-width:640px;margin:0 auto;border-radius:10px;overflow:hidden;
+  background:#fdf8ec;border:3px double var(--gold);box-shadow:0 14px 34px rgba(0,0,0,.30);
+  touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.page-stage.dark{background:#101613}
+.page-stage img{display:block;width:100%;height:auto;aspect-ratio:1/2;object-fit:contain;color:transparent;
+  transform-origin:center center;will-change:transform;-webkit-user-drag:none}
+.page-loading{position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;align-items:center;
+  justify-content:center;color:var(--muted);font-size:15px;background:rgba(253,248,236,.72);text-align:center;padding:16px}
+.page-stage.dark .page-loading{background:rgba(16,22,19,.72);color:#cfd8d2}
+.page-loading[hidden]{display:none}
+.page-nav{display:flex;gap:10px;max-width:640px;margin:12px auto 0}
+.page-nav button{flex:1;min-height:52px;border-radius:14px;border:none;cursor:pointer;
+  font-family:inherit;font-size:16.5px;font-weight:800;background:var(--green);color:#fff;padding:10px 8px}
+.page-nav button:disabled{opacity:.35;cursor:default}
+.page-tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.page-tools button{min-height:44px;padding:8px 16px;border-radius:999px;border:1.5px solid var(--green);
+  background:#fff;color:var(--green);font-family:inherit;font-size:14.5px;font-weight:800;cursor:pointer}
+.jump-row{display:flex;gap:8px;align-items:stretch}
+.jump-row input{flex:1;min-width:0;min-height:48px;border-radius:12px;border:1.5px solid var(--line);
+  padding:10px 14px;font-family:inherit;font-size:16px;background:#fff;color:var(--ink);text-align:center}
+.jump-row button{flex:0 0 auto}
+.credit{font-size:12px;color:var(--muted);text-align:center;line-height:1.7;margin-top:12px}
+.continue-card{display:none;width:100%;text-align:right;cursor:pointer;font-family:inherit}
+.continue-card.on{display:block}
+.continue-card .big{font-size:18px;font-weight:800;color:var(--green)}
+@media (max-width:560px){.card.read-card{padding:12px 10px}.page-info{font-size:14.5px}}
 #player{position:fixed;left:0;right:0;bottom:0;z-index:50;display:none;
   background:rgba(7,31,28,.97);border-top:2px solid var(--gold);color:var(--cream);
   padding:10px 14px calc(10px + var(--bottom-pad))}
@@ -199,6 +228,10 @@ footer{text-align:center;opacity:.8;font-size:13px;margin-top:26px;line-height:1
     <div class="countdown" id="homeCount"></div>
     <div class="muted" style="text-align:center" id="homeCity"></div>
   </div>
+  <button class="card continue-card" id="continueCard" type="button">
+    <span class="big">📖 متابعة القراءة</span>
+    <div class="muted" id="continueInfo"></div>
+  </button>
   <div class="grid" id="homeGrid"></div>
   <div class="card">
     <h2>📱 خليه زي التطبيق على الآيفون</h2>
@@ -225,17 +258,57 @@ footer{text-align:center;opacity:.8;font-size:13px;margin-top:26px;line-height:1
 
 <section class="view" id="view-read">
   <div class="backbar"><button class="backbtn" data-back type="button">→ رجوع</button><span class="viewtitle">المصحف والتفسير</span></div>
-  <div class="card">
-    <label class="fl" for="readSel">السورة</label>
-    <div class="row" style="align-items:end">
-      <div style="flex:2 1 200px"><select id="readSel"></select></div>
-      <div class="fontctl" style="flex:0 0 auto">
-        <button id="fontMinus" type="button" aria-label="تصغير الخط">−</button>
-        <button id="fontPlus" type="button" aria-label="تكبير الخط">+</button>
-      </div>
+  <div class="card read-card">
+    <div class="seg" id="readTabs" style="margin-top:0">
+      <button type="button" data-readtab="image" class="on">📖 صورة المصحف</button>
+      <button type="button" data-readtab="text">النص والتفسير</button>
     </div>
-    <p class="muted">دوس على أي آية عشان يظهر تفسيرها من «التفسير الميسر» تحت المصحف.</p>
-    <div id="readBody"><div class="loading">جاري تحميل المصحف…</div></div>
+
+    <div id="mushafPane">
+      <div class="row">
+        <div>
+          <label class="fl" for="mushafSurahSel" style="margin-top:2px">السورة</label>
+          <select id="mushafSurahSel"></select>
+        </div>
+        <div>
+          <label class="fl" for="mushafJuzSel" style="margin-top:2px">الجزء</label>
+          <select id="mushafJuzSel"></select>
+        </div>
+      </div>
+      <label class="fl" for="pageJump">اذهب إلى صفحة (1 – 604)</label>
+      <div class="jump-row">
+        <input type="number" id="pageJump" min="1" max="604" inputmode="numeric" placeholder="رقم الصفحة">
+        <button class="btn gold" id="pageJumpBtn" type="button">اذهب</button>
+      </div>
+      <div class="page-info" id="pageInfo"></div>
+      <div class="page-stage" id="pageStage">
+        <img id="pageImg" alt="صفحة من المصحف المدني" draggable="false">
+        <div class="page-loading" id="pageLoading">جاري تحميل صفحة المصحف…</div>
+      </div>
+      <div class="page-nav">
+        <button id="pagePrev" type="button">→ الصفحة السابقة</button>
+        <button id="pageNext" type="button">الصفحة التالية ←</button>
+      </div>
+      <div class="page-tools">
+        <button id="pageTheme" type="button">🌙 صفحة داكنة</button>
+        <button id="pageZoomReset" type="button">🔍 إعادة حجم الصفحة</button>
+      </div>
+      <p class="muted" style="text-align:center">قلّب زي المصحف: اسحب يمين للصفحة التالية وشمال للسابقة، ودوس مرتين على الصفحة للتكبير (أو قرّب صباعين). صور الصفحات بتتحمل بالنت، فمحتاجة اتصال أثناء القراءة.</p>
+      <p class="credit">صور صفحات المصحف المدني (طبعة مجمع الملك فهد لطباعة المصحف الشريف) عبر SakinaDevGroup/mushaf-madani-cdn</p>
+    </div>
+
+    <div id="textPane" hidden>
+      <label class="fl" for="readSel" style="margin-top:2px">السورة</label>
+      <div class="row" style="align-items:end">
+        <div style="flex:2 1 200px"><select id="readSel"></select></div>
+        <div class="fontctl" style="flex:0 0 auto">
+          <button id="fontMinus" type="button" aria-label="تصغير الخط">−</button>
+          <button id="fontPlus" type="button" aria-label="تكبير الخط">+</button>
+        </div>
+      </div>
+      <p class="muted">دوس على أي آية عشان يظهر تفسيرها من «التفسير الميسر» تحت المصحف.</p>
+      <div id="readBody"><div class="loading">جاري تحميل المصحف…</div></div>
+    </div>
   </div>
 </section>
 
@@ -418,7 +491,7 @@ var UAE=[
 /* ---------- navigation ---------- */
 var TILES=[
  ["listen","🎧","الاستماع","114 سورة × 9 مقرئين"],
- ["read","📖","المصحف والتفسير","قراءة وتفسير ميسر"],
+ ["read","📖","المصحف والتفسير","صور صفحات المصحف المدني + التفسير"],
  ["prophets","🌿","قصص الأنبياء","25 قصة بالصوت"],
  ["animals","🐘","قصص الحيوان","15 قصة في القرآن"],
  ["hadith","📜","الأحاديث","36,024 حديث + صوت"],
@@ -523,7 +596,172 @@ $("reciterSel").onchange=renderSurahs;
 $("surahSearch").oninput=renderSurahs;
 renderSurahs();
 
-/* ---------- mushaf + tafsir ---------- */
+/* ---------- mushaf page images (Madani mushaf, 604 pages) ---------- */
+/* Surah/juz start pages verified against api.alquran.cloud/v1/meta (2026-12-26). */
+var SURAH_PAGES=[1,2,50,77,106,128,151,177,187,208,221,235,249,255,262,267,282,293,305,312,322,332,342,350,359,367,377,385,396,404,411,415,418,428,434,440,446,453,458,467,477,483,489,496,499,502,507,511,515,518,520,523,526,528,531,534,537,542,545,549,551,553,554,556,558,560,562,564,566,568,570,572,574,575,577,578,580,582,583,585,586,587,587,589,590,591,591,592,593,594,595,595,596,596,597,597,598,598,599,599,600,600,601,601,601,602,602,602,603,603,603,604,604,604];
+var JUZ_PAGES=[1,22,42,62,82,102,121,142,162,182,201,222,242,262,282,302,322,342,362,382,402,422,442,462,482,502,522,542,562,582];
+var JUZ_NAMES=["الم","سيقول","تلك الرسل","لن تنالوا","والمحصنات","لا يحب الله","وإذا سمعوا","ولو أننا","قال الملأ","واعلموا","يعتذرون","وما من دابة","وما أبرئ","ربما","سبحان الذي","قال ألم","اقترب","قد أفلح","وقال الذين","أمن خلق","اتل ما أوحي","ومن يقنت","وما لي","فمن أظلم","إليه يرد","حم","قال فما خطبكم","قد سمع الله","تبارك","عم يتساءلون"];
+/* Pages holding more than one surah (from the same metadata). */
+var PAGE_MULTI={106:[4,5],221:[10,11],235:[11,12],255:[13,14],267:[15,16],293:[17,18],312:[19,20],359:[24,25],385:[27,28],396:[28,29],404:[29,30],434:[34,35],440:[35,36],458:[38,39],467:[39,40],489:[42,43],502:[45,46],515:[48,49],520:[50,51],523:[51,52],528:[53,54],531:[54,55],534:[55,56],537:[56,57],545:[58,59],551:[60,61],554:[62,63],564:[67,68],566:[68,69],568:[69,70],570:[70,71],575:[73,74],577:[74,75],578:[75,76],580:[76,77],583:[78,79],587:[82,83],589:[83,84],591:[86,87],592:[87,88],594:[89,90],595:[91,92],596:[92,93,94],597:[95,96],598:[97,98],599:[98,99,100],600:[100,101,102],601:[103,104,105],602:[106,107,108],603:[109,110,111],604:[112,113,114]};
+/* Pages where a new juz' starts mid-page. */
+var PAGE_JUZ2={62:[3,4],121:[6,7],201:[10,11],502:[25,26]};
+var curPage=1,pageTheme="light",hasReadPage=false,imgTriedFallback=false;
+function pageImgUrl(p,fallback){
+  return (fallback?"https://raw.githubusercontent.com/SakinaDevGroup/mushaf-madani-cdn/main/"
+                  :"https://cdn.jsdelivr.net/gh/SakinaDevGroup/mushaf-madani-cdn@main/")
+    +pageTheme+"/p"+p+".png";
+}
+function surahsOnPage(p){
+  if(PAGE_MULTI[p])return PAGE_MULTI[p];
+  var s=1;for(var i=0;i<114;i++){if(SURAH_PAGES[i]<=p)s=i+1;else break}return[s];
+}
+function juzOnPage(p){
+  if(PAGE_JUZ2[p])return PAGE_JUZ2[p];
+  var j=1;for(var i=0;i<30;i++){if(JUZ_PAGES[i]<=p)j=i+1;else break}return[j];
+}
+function pageLabel(p){
+  var ss=surahsOnPage(p).map(function(s){return SURAHS[s-1]}).join(" • ");
+  var jj=juzOnPage(p);
+  var jtxt=jj.length>1?("الجزء "+jj[0]+" • "+jj[1])
+                      :("الجزء "+jj[0]+" ("+JUZ_NAMES[jj[0]-1]+")");
+  return{surahs:ss,juz:jtxt};
+}
+$("mushafSurahSel").innerHTML=SURAHS.map(function(n,i){
+  return '<option value="'+(i+1)+'">'+(i+1)+" — سورة "+esc(n)+" (صفحة "+SURAH_PAGES[i]+")</option>"}).join("");
+$("mushafJuzSel").innerHTML=JUZ_PAGES.map(function(pg,i){
+  return '<option value="'+(i+1)+'">الجزء '+(i+1)+" — "+esc(JUZ_NAMES[i])+" (صفحة "+pg+")</option>"}).join("");
+var zoomScale=1,panX=0,panY=0;
+function applyZoom(){
+  $("pageImg").style.transform="translate("+panX+"px,"+panY+"px) scale("+zoomScale+")";
+  $("pageStage").style.touchAction=zoomScale>1?"none":"pan-y";
+}
+function resetZoom(){zoomScale=1;panX=0;panY=0;applyZoom()}
+function clampPan(){
+  var r=$("pageStage").getBoundingClientRect();
+  var mx=r.width*(zoomScale-1)/2,my=r.height*(zoomScale-1)/2;
+  panX=Math.max(-mx,Math.min(mx,panX));panY=Math.max(-my,Math.min(my,panY));
+}
+function preloadPage(p){
+  if(p<1||p>604)return;var im=new Image();im.src=pageImgUrl(p,false);
+}
+function goPage(p){
+  p=Math.max(1,Math.min(604,Math.round(+p)||1));
+  curPage=p;hasReadPage=true;imgTriedFallback=false;resetZoom();
+  var lab=pageLabel(p);
+  $("pageInfo").innerHTML='<span class="pg">صفحة '+p+' من 604</span><span>'+esc(lab.juz)+
+    '</span><span>سورة '+esc(lab.surahs)+"</span>";
+  $("mushafSurahSel").value=surahsOnPage(p)[0];
+  $("mushafJuzSel").value=juzOnPage(p)[0];
+  $("pageJump").value=p;
+  $("readSel").value=surahsOnPage(p)[0];
+  $("pagePrev").disabled=p<=1;$("pageNext").disabled=p>=604;
+  var img=$("pageImg"),load=$("pageLoading");
+  img.alt="صفحة "+p+" من المصحف المدني — سورة "+lab.surahs;
+  load.hidden=false;load.textContent="جاري تحميل صفحة "+p+" من المصحف…";
+  img.src=pageImgUrl(p,false);
+  $("continueInfo").textContent="وقفت عند صفحة "+p+" — سورة "+lab.surahs+"، "+lab.juz+
+    ". مكانك محفوظ طول ما الصفحة دي مفتوحة، دوس للمتابعة من حيث وقفت.";
+  $("continueCard").classList.add("on");
+}
+$("pageImg").addEventListener("load",function(){
+  $("pageLoading").hidden=true;preloadPage(curPage-1);preloadPage(curPage+1);
+});
+$("pageImg").addEventListener("error",function(){
+  if(!imgTriedFallback){imgTriedFallback=true;this.src=pageImgUrl(curPage,true);return}
+  var load=$("pageLoading");load.hidden=false;
+  load.innerHTML="صفحة المصحف ما اتحمّلتش، تأكد من النت وحاول تاني."+
+    '<button class="btn gold" type="button" id="pageRetry">حاول تاني</button>';
+  $("pageRetry").onclick=function(){goPage(curPage)};
+});
+$("pageNext").onclick=function(){goPage(curPage+1)};
+$("pagePrev").onclick=function(){goPage(curPage-1)};
+$("mushafSurahSel").onchange=function(){goPage(SURAH_PAGES[+this.value-1])};
+$("mushafJuzSel").onchange=function(){goPage(JUZ_PAGES[+this.value-1])};
+function jumpToPage(){goPage($("pageJump").value)}
+$("pageJumpBtn").onclick=jumpToPage;
+$("pageJump").addEventListener("keydown",function(e){if(e.key==="Enter")jumpToPage()});
+$("pageTheme").onclick=function(){
+  pageTheme=pageTheme==="light"?"dark":"light";
+  $("pageStage").classList.toggle("dark",pageTheme==="dark");
+  this.textContent=pageTheme==="dark"?"☀️ صفحة فاتحة":"🌙 صفحة داكنة";
+  goPage(curPage);
+};
+$("pageZoomReset").onclick=resetZoom;
+$("continueCard").onclick=function(){show("read");setReadTab("image");goPage(curPage)};
+document.addEventListener("keydown",function(e){
+  if(!$("view-read").classList.contains("on")||$("mushafPane").hidden)return;
+  var t=e.target.tagName;if(t==="INPUT"||t==="SELECT"||t==="TEXTAREA")return;
+  if(e.key==="ArrowLeft")goPage(curPage+1);
+  else if(e.key==="ArrowRight")goPage(curPage-1);
+});
+/* Swipe to turn pages (RTL: swipe right = next), double-tap / pinch to zoom. */
+(function(){
+  var stage=$("pageStage"),pts={},start=null,pinch=null,lastTap=0;
+  function dist(a,b){var dx=a.x-b.x,dy=a.y-b.y;return Math.sqrt(dx*dx+dy*dy)}
+  stage.addEventListener("pointerdown",function(e){
+    pts[e.pointerId]={x:e.clientX,y:e.clientY};
+    try{stage.setPointerCapture(e.pointerId)}catch(err){}
+    var ids=Object.keys(pts);
+    if(ids.length===2){pinch={d:dist(pts[ids[0]],pts[ids[1]]),s:zoomScale};start=null}
+    else if(ids.length===1)start={x:e.clientX,y:e.clientY,t:Date.now(),px:panX,py:panY};
+  });
+  stage.addEventListener("pointermove",function(e){
+    if(!pts[e.pointerId])return;
+    pts[e.pointerId]={x:e.clientX,y:e.clientY};
+    var ids=Object.keys(pts);
+    if(pinch&&ids.length===2){
+      zoomScale=Math.max(1,Math.min(3,pinch.s*dist(pts[ids[0]],pts[ids[1]])/pinch.d));
+      if(zoomScale===1){panX=0;panY=0}else clampPan();
+      applyZoom();
+    }else if(start&&zoomScale>1){
+      panX=start.px+(e.clientX-start.x);panY=start.py+(e.clientY-start.y);
+      clampPan();applyZoom();
+    }
+  });
+  function end(e){
+    var wasPinch=!!pinch;
+    delete pts[e.pointerId];
+    if(Object.keys(pts).length<2)pinch=null;
+    if(wasPinch||!start)return;
+    var dx=e.clientX-start.x,dy=e.clientY-start.y,dt=Date.now()-start.t;
+    start=null;
+    if(zoomScale===1&&Math.abs(dx)>56&&Math.abs(dx)>Math.abs(dy)*1.4){
+      goPage(curPage+(dx>0?1:-1));return;
+    }
+    if(Math.abs(dx)<12&&Math.abs(dy)<12&&dt<350){
+      var now=Date.now();
+      if(now-lastTap<380){
+        lastTap=0;
+        if(zoomScale>1)resetZoom();
+        else{
+          var r=stage.getBoundingClientRect();
+          zoomScale=2;
+          panX=-(e.clientX-r.left-r.width/2);panY=-(e.clientY-r.top-r.height/2);
+          clampPan();applyZoom();
+        }
+      }else lastTap=now;
+    }
+  }
+  stage.addEventListener("pointerup",end);
+  stage.addEventListener("pointercancel",end);
+})();
+function setReadTab(tab){
+  $("readTabs").querySelectorAll("[data-readtab]").forEach(function(b){
+    b.classList.toggle("on",b.dataset.readtab===tab)});
+  $("mushafPane").hidden=tab!=="image";
+  $("textPane").hidden=tab!=="text";
+  if(tab==="text"){loadRead();if(quranBySurah)renderRead()}
+  else{
+    var s=+$("readSel").value;
+    if(!hasReadPage)goPage(1);
+    else if(surahsOnPage(curPage).indexOf(s)<0)goPage(SURAH_PAGES[s-1]);
+  }
+}
+$("readTabs").querySelectorAll("[data-readtab]").forEach(function(b){
+  b.onclick=function(){setReadTab(b.dataset.readtab)};
+});
+
+/* ---------- mushaf text + tafsir ---------- */
 $("readSel").innerHTML=SURAHS.map(function(n,i){return '<option value="'+(i+1)+'">'+(i+1)+" — سورة "+esc(n)+"</option>"}).join("");
 var quranBySurah=null,tafsirByKey=null,fontSize=26,readLoaded=false;
 function parseQuran(txt){
@@ -540,7 +778,7 @@ function renderRead(){
   var basmala=(s!==1&&s!==9)?'<div class="basmala">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>':"";
   var body=ayahs.map(function(a){
     var t=a.t;
-    if(a.n===1&&s!==1&&s!==9)t=t.replace(/^بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ\s*/,"");
+    if(a.n===1&&s!==1&&s!==9)t=t.replace(/^بِسْمِ \S+ \S+ \S+\s*/,"");
     return '<span class="ayah" data-ayah="'+a.n+'">'+esc(t)+' <span class="no">﴿'+a.n+'﴾</span></span>';
   }).join(" ");
   $("readBody").innerHTML='<div class="mushaf">'+basmala+
@@ -575,7 +813,9 @@ $("readBody").addEventListener("click",function(e){
     showT();
   }).catch(function(){out.innerHTML='<div class="err">التفسير ما اتحمّلش، تأكد من النت وحاول تاني.</div>'});
 });
-document.querySelector('[data-go="read"]').addEventListener("click",loadRead);
+document.querySelector('[data-go="read"]').addEventListener("click",function(){
+  setReadTab("image");goPage(curPage);
+});
 </script>
 <script>
 "use strict";
